@@ -6,9 +6,10 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
+from jwt import PyJWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -69,6 +70,7 @@ async def get_current_admin(
             credentials.credentials,
             await get_jwt_signing_secret(session),
             algorithms=[settings.jwt_algorithm],
+            options={"require": ["exp", "sub"]},
         )
         username: str | None = payload.get("sub")
         if username is None:
@@ -84,7 +86,7 @@ async def get_current_admin(
             )
         return AdminUser(username=username)
 
-    except JWTError:
+    except PyJWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",
