@@ -99,8 +99,17 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const connect = useCallback(async () => {
     if (!isMountedRef.current) return;
 
+    if (reconnectTimeoutRef.current !== null) {
+      window.clearTimeout(reconnectTimeoutRef.current);
+      reconnectTimeoutRef.current = null;
+    }
+
     const token = localStorage.getItem('token');
     if (!token) {
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
+      lastEventIdRef.current = null;
+      setLastEvent(null);
       setConnectionState('disconnected');
       return;
     }
@@ -126,6 +135,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         headers,
         signal: controller.signal,
       });
+      if (controller.signal.aborted || abortControllerRef.current !== controller) return;
 
       if (!response.ok) {
         if (response.status === 401) {
@@ -140,7 +150,6 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
 
       setConnectionState('connected');
-      reconnectAttemptRef.current = 0; // reset on success
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -148,8 +157,10 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
       while (true) {
         const { value, done } = await reader.read();
+        if (controller.signal.aborted || abortControllerRef.current !== controller) return;
         if (done) break;
 
+        reconnectAttemptRef.current = 0; // reset only after stream data is received
         buffer += decoder.decode(value, { stream: true });
         const parts = buffer.split('\n\n');
         buffer = parts.pop() || '';
@@ -192,14 +203,20 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               };
               dispatchEvent(ev);
             } catch {
-              console.warn('Failed to parse SSE payload:', eventData);
+              console.warn('Failed to parse realtime SSE event');
             }
           }
         }
       }
+      // A server restart or proxy timeout may close the stream cleanly.
+      // Treat EOF as a disconnect instead of leaving the UI falsely connected.
+      if (isMountedRef.current && abortControllerRef.current === controller && !controller.signal.aborted) {
+        setConnectionState('reconnecting');
+        scheduleReconnect();
+      }
     } catch (err: unknown) {
       const e = err as { name?: string; message?: string };
-      if (e?.name === 'AbortError') return;
+      if (e?.name === 'AbortError' || controller.signal.aborted || abortControllerRef.current !== controller) return;
       console.warn('Realtime SSE disconnected:', e?.message || err);
       if (isMountedRef.current) {
         setConnectionState('reconnecting');
@@ -219,10 +236,24 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   useEffect(() => {
     isMountedRef.current = true;
+    const handleAuthChange = () => {
+      // Do not replay a previous authenticated session's event cursor.
+      lastEventIdRef.current = null;
+      setLastEvent(null);
+      reconnectAttemptRef.current = 0;
+      connect();
+    };
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === 'token' || event.key === null) handleAuthChange();
+    };
+    window.addEventListener('signal-auth-changed', handleAuthChange);
+    window.addEventListener('storage', handleStorage);
     connect();
 
     return () => {
       isMountedRef.current = false;
+      window.removeEventListener('signal-auth-changed', handleAuthChange);
+      window.removeEventListener('storage', handleStorage);
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
       }

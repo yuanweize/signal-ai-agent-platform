@@ -62,6 +62,8 @@ export default function LoginPage() {
 
     try {
       const data = await api.login(username, password, totpCode || undefined);
+      setGeneratedTotpSecret('');
+      setSetupSuccess('');
       api.setToken(data.access_token);
       navigate('/');
     } catch (err: unknown) {
@@ -81,6 +83,13 @@ export default function LoginPage() {
         </div>
         <h1>Signal AI Agent Platform</h1>
         <p className="login-subtitle">{bootstrapRequired ? 'First-time setup' : 'Admin Access'}</p>
+
+        {setupSuccess && <div className="form-success">{setupSuccess}</div>}
+        {generatedTotpSecret && (
+          <div className="form-success" role="status">
+            Save this TOTP secret now: <strong>{generatedTotpSecret}</strong>
+          </div>
+        )}
 
         {bootstrapRequired ? (
           <form onSubmit={handleBootstrapSubmit}>
@@ -124,12 +133,6 @@ export default function LoginPage() {
             </div>
 
             {error && <div className="form-error">{error}</div>}
-            {setupSuccess && <div className="form-success">{setupSuccess}</div>}
-            {generatedTotpSecret && (
-              <div className="form-success">
-                Save this TOTP secret now: <strong>{generatedTotpSecret}</strong>
-              </div>
-            )}
 
             <button
               type="submit"

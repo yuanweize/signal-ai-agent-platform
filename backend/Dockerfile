@@ -22,9 +22,11 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends gcc && \
     rm -rf /var/lib/apt/lists/*
 
-COPY pyproject.toml ./
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir ".[prod]"
+COPY pyproject.toml uv.lock ./
+RUN pip install --no-cache-dir uv==0.13.15 && \
+    uv export --frozen --no-dev --no-emit-project --format requirements-txt --output-file /tmp/requirements.txt --quiet && \
+    pip install --no-cache-dir --require-hashes -r /tmp/requirements.txt && \
+    pip uninstall -y uv && rm /tmp/requirements.txt
 
 # ---- Runtime stage ----
 FROM base AS runtime
