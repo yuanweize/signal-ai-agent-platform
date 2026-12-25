@@ -13,7 +13,7 @@
 [![Docker Ready](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)](https://github.com/yuanweize/signal-ai-agent-platform/pkgs/container/signal-ai-agent-platform-backend)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](backend/pyproject.toml)
 [![React](https://img.shields.io/badge/React-18%20%2B%20Vite-61DAFB?logo=react&logoColor=black)](frontend/package.json)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![新原创: PolyForm NC](https://img.shields.io/badge/new%20work-PolyForm%20NC-blue.svg)](LICENSE.md)
 
 [English](README.md) • [简体中文](README.zh-CN.md) • [系统架构文档](docs/ARCHITECTURE.md) • [更新日志](CHANGELOG.md)
 
@@ -243,6 +243,6 @@ npm run dev
 
 ---
 
-## 📄 开源许可证
+## 📄 许可及商业授权
 
-本项目基于 [MIT License](LICENSE) 协议开源。
+本项目新增原创材料采用 [PolyForm Noncommercial 1.0.0](LICENSES/PolyForm-Noncommercial-1.0.0.txt) 源码开放许可；超出许可允许范围的商业用途可另行联系作者书面授权。此前已依 MIT 许可授予的权利及未改变的基线材料仍然有效。详见[许可范围及商业授权](LICENSE.md)。

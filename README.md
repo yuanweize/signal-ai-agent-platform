@@ -13,7 +13,7 @@
 [![Docker Ready](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)](https://github.com/yuanweize/signal-ai-agent-platform/pkgs/container/signal-ai-agent-platform-backend)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](backend/pyproject.toml)
 [![React](https://img.shields.io/badge/React-18%20%2B%20Vite-61DAFB?logo=react&logoColor=black)](frontend/package.json)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![New original work: PolyForm NC](https://img.shields.io/badge/new%20work-PolyForm%20NC-blue.svg)](LICENSE.md)
 
 [English](README.md) • [简体中文](README.zh-CN.md) • [Documentation](docs/ARCHITECTURE.md) • [Release Notes](CHANGELOG.md)
 
@@ -245,4 +245,4 @@ npm run dev
 
 ## 📄 License
 
-This project is open-source software licensed under the [MIT License](LICENSE).
+New original development is source-available under [PolyForm Noncommercial 1.0.0](LICENSES/PolyForm-Noncommercial-1.0.0.txt). Commercial permissions beyond the applicable terms are available by separate written agreement. Earlier MIT grants, including unchanged baseline material, remain valid. See [license scope and commercial authorization](LICENSE.md).
