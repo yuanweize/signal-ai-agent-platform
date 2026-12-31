@@ -41,6 +41,46 @@ describe('realtime reconnect', () => {
     expect(screen.getByText('connected:event-1')).toBeInTheDocument();
   });
 
+  it('backs off after repeated initial-frame EOFs and resets after a stable stream', async () => {
+    localStorage.setItem('token', 'fixture-token');
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const shortStream = () => new Response(new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode('event: system.connected\ndata: {"type":"system.connected"}\n\n'));
+        controller.close();
+      },
+    }));
+    const request = vi.fn()
+      .mockImplementationOnce(async () => shortStream())
+      .mockImplementationOnce(async () => shortStream())
+      .mockImplementationOnce(async () => new Response(new ReadableStream({
+        start(controller) {
+          controller.enqueue(encoder.encode('event: system.connected\ndata: {"type":"system.connected"}\n\n'));
+          setTimeout(() => controller.close(), 11000);
+        },
+      })))
+      .mockImplementation(async () => new Response(new ReadableStream({start() { /* leave connected */ }})));
+    vi.stubGlobal('fetch', request);
+    render(<RealtimeProvider><Probe /></RealtimeProvider>);
+    const advance = async (ms: number) => {
+      await act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+    };
+    await advance(0);
+    expect(request).toHaveBeenCalledTimes(1);
+    await advance(1000);
+    expect(request).toHaveBeenCalledTimes(2);
+    await advance(1999);
+    expect(request).toHaveBeenCalledTimes(2);
+    await advance(1);
+    expect(request).toHaveBeenCalledTimes(3);
+    await advance(11000);
+    await advance(999);
+    expect(request).toHaveBeenCalledTimes(3);
+    await advance(1);
+    expect(request).toHaveBeenCalledTimes(4);
+  });
+
   it('starts on login and aborts/reset on logout without remounting', async () => {
     vi.useFakeTimers();
     const request = vi.fn().mockResolvedValue(new Response(new ReadableStream({start() { /* leave connected */ }})));

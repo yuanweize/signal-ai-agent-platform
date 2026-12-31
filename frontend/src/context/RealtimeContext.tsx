@@ -10,6 +10,9 @@ interface RealtimeContextValue {
   stats: RealtimeStats | null;
 }
 
+// Do not treat the initial system.connected event as evidence of a stable stream.
+const STABLE_CONNECTION_MS = 10000;
+
 const RealtimeContext = createContext<RealtimeContextValue>({
   status: 'disconnected',
   connectionState: 'disconnected',
@@ -122,6 +125,13 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     setConnectionState((prev) => (prev === 'disconnected' ? 'connecting' : 'reconnecting'));
 
+    let connectedAt: number | null = null;
+    const resetBackoffIfStable = () => {
+      if (connectedAt !== null && Date.now() - connectedAt >= STABLE_CONNECTION_MS) {
+        reconnectAttemptRef.current = 0;
+      }
+    };
+
     try {
       const headers: Record<string, string> = {
         Authorization: `Bearer ${token}`,
@@ -149,6 +159,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         throw new Error('ReadableStream not supported on realtime response');
       }
 
+      connectedAt = Date.now();
       setConnectionState('connected');
 
       const reader = response.body.getReader();
@@ -160,7 +171,6 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         if (controller.signal.aborted || abortControllerRef.current !== controller) return;
         if (done) break;
 
-        reconnectAttemptRef.current = 0; // reset only after stream data is received
         buffer += decoder.decode(value, { stream: true });
         const parts = buffer.split('\n\n');
         buffer = parts.pop() || '';
@@ -211,6 +221,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       // A server restart or proxy timeout may close the stream cleanly.
       // Treat EOF as a disconnect instead of leaving the UI falsely connected.
       if (isMountedRef.current && abortControllerRef.current === controller && !controller.signal.aborted) {
+        resetBackoffIfStable();
         setConnectionState('reconnecting');
         scheduleReconnect();
       }
@@ -219,6 +230,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (e?.name === 'AbortError' || controller.signal.aborted || abortControllerRef.current !== controller) return;
       console.warn('Realtime SSE disconnected:', e?.message || err);
       if (isMountedRef.current) {
+        resetBackoffIfStable();
         setConnectionState('reconnecting');
         scheduleReconnect();
       }
