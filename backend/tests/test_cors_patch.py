@@ -63,3 +63,39 @@ async def test_cors_exposes_x_total_count_header():
         )
         exposed_headers = response.headers.get("access-control-expose-headers", "")
         assert "X-Total-Count" in exposed_headers, f"X-Total-Count not exposed: {exposed_headers}"
+
+
+@pytest.mark.asyncio
+async def test_cors_allows_authenticated_sse_replay_header():
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        response = await client.options(
+            "/api/realtime/events",
+            headers={
+                "Origin": "http://localhost:3000",
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Headers": "Authorization, Last-Event-ID",
+            },
+        )
+        assert response.status_code == 200
+        assert "last-event-id" in response.headers["access-control-allow-headers"].lower()
+
+
+@pytest.mark.asyncio
+async def test_readiness_does_not_expose_database_exception(monkeypatch):
+    from contextlib import asynccontextmanager
+
+    @asynccontextmanager
+    async def unavailable_db():
+        raise RuntimeError("credential-shaped-example")
+        yield  # pragma: no cover
+
+    monkeypatch.setattr("app.main.async_session", unavailable_db)
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        response = await client.get("/health/ready")
+        assert response.status_code == 503
+        assert response.json()["error"] == "Database unavailable"
+        assert "credential-shaped-example" not in response.text

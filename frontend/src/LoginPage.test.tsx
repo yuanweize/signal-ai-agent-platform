@@ -110,4 +110,18 @@ describe('LoginPage Component', () => {
       expect(screen.getByLabelText(/^Confirm Password$/i)).toBeInTheDocument();
     });
   });
+
+  it('retains the generated first-run TOTP secret while switching to the login form', async () => {
+    vi.mocked(api.checkAuth).mockResolvedValue({requires_2fa: false, bootstrap_required: true});
+    vi.mocked(api.initBootstrap).mockResolvedValue({initialized: true, username: 'admin', generated_totp_secret: 'FIXTUREBASE32SECRET'});
+    render(<MemoryRouter><LoginPage /></MemoryRouter>);
+    const password = await screen.findByLabelText(/^Admin Password$/i);
+    fireEvent.change(password, {target: {value: 'FixturePassword12!'}});
+    fireEvent.change(screen.getByLabelText(/^Confirm Password$/i), {target: {value: 'FixturePassword12!'}});
+    fireEvent.click(screen.getByRole('button', {name: /Initialize Secure Access/i}));
+    expect(await screen.findByText('FIXTUREBASE32SECRET')).toBeInTheDocument();
+    expect(screen.getByLabelText(/2FA Code/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', {name: /^Login$/i})).toBeInTheDocument();
+  });
+
 });

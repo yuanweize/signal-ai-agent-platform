@@ -41,8 +41,9 @@ APP_VERSION = get_app_version()
 async def lifespan(app: FastAPI):
     """Application startup and shutdown lifecycle."""
     logger.info("🚀 Signal AI Agent Platform starting up...")
-    logger.info(f"   Signal API:  {settings.signal_api_url}")
-    logger.info(f"   Database:    {settings.database_url}")
+    # Never emit URL userinfo, query tokens, or database credentials to startup logs.
+    logger.info("   Signal API configured: %s", bool(settings.signal_api_url))
+    logger.info("   Database configured: %s", bool(settings.database_url))
 
     # Log feature toggle states
     features = settings.features_summary
@@ -165,7 +166,7 @@ app.add_middleware(
     allow_origins=_allowed_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "Last-Event-ID"],
     expose_headers=["X-Total-Count"],
 )
 
@@ -206,11 +207,11 @@ async def health_ready(response: Response):
                 if row and row == expected_head:
                     migration_ok = True
                 else:
-                    error_detail = f"Migration not at head: {row} (expected: {expected_head})"
-            except Exception as e:
-                error_detail = f"Migration table missing or error: {e}"
-    except Exception as e:
-        error_detail = f"DB connection error: {e}"
+                    error_detail = "Database migration is not at head"
+            except Exception:
+                error_detail = "Migration table unavailable"
+    except Exception:
+        error_detail = "Database unavailable"
 
     if not db_ok or not migration_ok:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE

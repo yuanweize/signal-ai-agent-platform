@@ -58,10 +58,12 @@ class ApiClient {
 
   setToken(token: string): void {
     localStorage.setItem('token', token);
+    window.dispatchEvent(new Event('signal-auth-changed'));
   }
 
   clearToken(): void {
     localStorage.removeItem('token');
+    window.dispatchEvent(new Event('signal-auth-changed'));
   }
 
   isAuthenticated(): boolean {

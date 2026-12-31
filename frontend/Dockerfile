@@ -4,7 +4,7 @@
 # ============================================================
 
 # ---- Build stage ----
-FROM node:20-alpine AS build
+FROM node:22-alpine AS build
 
 ARG APP_VERSION=dev
 
@@ -12,7 +12,7 @@ WORKDIR /app
 
 # Install dependencies first (cache layer)
 COPY package.json package-lock.json* ./
-RUN npm install
+RUN npm ci
 
 # Copy source and build
 COPY . .
